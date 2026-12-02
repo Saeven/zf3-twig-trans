@@ -25,11 +25,11 @@ class TransFactory implements FactoryInterface
         $domainList = [];
 
         foreach ($config['translator']['translation_file_patterns'] as $translationConfig) {
-            $domain = $translationConfig[self::DOMAIN_KEY];
-
             if (!array_key_exists(self::DOMAIN_KEY, $translationConfig)) {
-                throw new RuntimeException("The domain for configuration " . ($translationConfig['namespace'] ?? 'unknown') . ' was not set.  Every module must have a distinct ' . self::DOMAIN_KEY . 'set');
+                throw new RuntimeException("The domain for configuration " . ($translationConfig['namespace'] ?? 'unknown') . ' was not set.  Every module must have a distinct ' . self::DOMAIN_KEY . ' set');
             }
+
+            $domain = $translationConfig[self::DOMAIN_KEY];
 
             if (in_array($domain, $domainList, true)) {
                 throw new RuntimeException(
