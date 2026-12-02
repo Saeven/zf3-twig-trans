@@ -2,8 +2,9 @@ name: PHPUnit
 
 on:
   push:
-    branches: [ master ]
+    branches: [ '**' ]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   phpunit:
