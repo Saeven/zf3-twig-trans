@@ -1,15 +1,24 @@
 {
   "name": "saeven/zf3-twig-trans",
-  "description": "ZF3 module that glues Twig's {% trans %} and the standard translator together",
+  "description": "Laminas translations for Twig: a {% trans %} tag for Laminas MVC and ZfcTwig that shares gettext .po/.mo files with the Laminas translator",
   "type": "library",
   "license": "MIT",
   "homepage": "https://github.com/Saeven/zf3-twig-trans",
   "keywords": [
-    "zf2",
+    "laminas",
+    "laminas-mvc",
+    "laminas-i18n",
+    "laminas translations",
     "twig",
+    "zfc-twig",
     "trans",
+    "translation",
     "translator",
-    "i18n"
+    "gettext",
+    "i18n",
+    "l10n",
+    "localization",
+    "zf3"
   ],
   "authors": [
     {
