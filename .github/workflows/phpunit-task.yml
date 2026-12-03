@@ -1,40 +1,39 @@
-name: PHPSpec-Tests
+name: PHPUnit
 
-on: push
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
-  phpspec-tests:
-    runs-on: ${{ matrix.operating-system }}
+  phpunit:
+    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        operating-system: [ ubuntu-20.04 ]
-        php-versions: ['8.0.12', '8.1', '8.2' ]
-    name: Evaluate Behavior, ${{ matrix.php-versions }} on ${{ matrix.operating-system }}
+        php-version: [ '8.1', '8.2', '8.3', '8.4' ]
+    name: PHPUnit on PHP ${{ matrix.php-version }}
     steps:
-      # Get the source code
       - name: Checkout
-        uses: actions/checkout@v2
-      # Prepare PHP
+        uses: actions/checkout@v4
+
       - name: Install PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php-versions }}
-          extensions: xdebug, gettext, intl
-        env:
-          fail-fast: false
-      # Composer Install
-      - name: Composer Install
-        uses: php-actions/composer@v5
-        with:
-          php_version: ${{ matrix.php-versions }}
-          php_extensions: xdebug gettext intl
-          dev: yes
-          interaction: no
-          args: --prefer-source
-          version: 2
-      # Execute PHPSpec
-      - name: Execute PHPUnit
-        run: XDEBUG_MODE=coverage vendor/bin/phpunit
+          php-version: ${{ matrix.php-version }}
+          extensions: gettext, intl
+          coverage: ${{ matrix.php-version == '8.4' && 'xdebug' || 'none' }}
+          tools: composer:v2
 
+      # No lock file is committed (library), so this resolves the newest dependencies each PHP version allows
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
 
+      - name: Run tests
+        if: matrix.php-version != '8.4'
+        run: vendor/bin/phpunit --no-coverage
 
+      - name: Run tests with coverage
+        if: matrix.php-version == '8.4'
+        run: XDEBUG_MODE=coverage vendor/bin/phpunit --coverage-text

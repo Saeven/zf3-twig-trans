@@ -1,185 +1,256 @@
-# zf3-twig-trans
+# Laminas Twig Translations: `{% trans %}` for Laminas MVC and ZfcTwig
 
-[![Build Status](https://travis-ci.org/Saeven/zf3-twig-trans.svg?branch=master)](https://travis-ci.org/Saeven/zf3-circlical-user)
-[![Codacy Badge](https://api.codacy.com/project/badge/Grade/e9b80ae1c4c94159abe7bcb49b851cac)](https://www.codacy.com/app/saeven/zf3-twig-trans?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=Saeven/zf3-twig-trans&amp;utm_campaign=Badge_Grade)
-[![Codacy Badge](https://api.codacy.com/project/badge/Coverage/e9b80ae1c4c94159abe7bcb49b851cac)](https://www.codacy.com/app/saeven/zf3-twig-trans?utm_source=github.com&utm_medium=referral&utm_content=Saeven/zf3-twig-trans&utm_campaign=Badge_Coverage)
-[![Total Downloads](https://poser.pugx.org/saeven/zf2-circlical-trans/downloads)](https://packagist.org/packages/saeven/zf2-circlical-trans)
+[![PHPUnit](https://github.com/Saeven/zf3-twig-trans/actions/workflows/phpunit-task.yml/badge.svg)](https://github.com/Saeven/zf3-twig-trans/actions/workflows/phpunit-task.yml)
+[![Latest Version](https://poser.pugx.org/saeven/zf3-twig-trans/v)](https://packagist.org/packages/saeven/zf3-twig-trans)
+[![Total Downloads](https://poser.pugx.org/saeven/zf3-twig-trans/downloads)](https://packagist.org/packages/saeven/zf3-twig-trans)
+[![License](https://poser.pugx.org/saeven/zf3-twig-trans/license)](https://packagist.org/packages/saeven/zf3-twig-trans)
 
-Magic glue to create the expected experience when developing with ZfcTwig, the MvcTranslator (e.g., from within your controllers), and your twig templates using a custom {% trans %} that this module provides.  Usage is very simple! With this package included, "trans" becomes available in your templates.
+**Translate Twig templates in Laminas.** This Laminas MVC module adds a `{% trans %}` tag to Twig templates rendered
+by [ZfcTwig](https://github.com/kokspflanze/ZfcTwig). The tag reads the same gettext `.po`/`.mo` translation files as
+the Laminas translator (`MvcTranslator`, from `laminas-i18n` and `laminas-mvc-i18n`). Your controllers, services,
+forms and Twig views then share one set of translations.
 
-> New! This module supports text domains!
+Use it if you are:
 
-Inspired by ZfcTwig and its extensions project at https://github.com/twigphp/Twig-extensions
+- adding i18n and localization to a Laminas application that renders its views with Twig
+- looking for a Laminas equivalent of Symfony's `{% trans %}` tag
+- migrating a Zend Framework 3 (ZF3) application to Laminas. This package began as `zf3-twig-trans` and keeps
+  that Composer name.
 
+```twig
+{% trans %}Home{% endtrans %}
+{% trans from "errors" %}Sorry, something went wrong.{% endtrans %}
+```
+
+Features:
+
+- Singular, plural, and inline translations
+- Variable interpolation (`{{ name }}`)
+- Per-tag text domains (`from "domain"`) and per-template defaults (`{% trans_default_domain %}`)
+- Translator notes (`{% notes %}`) that are compiled into the template as comments
+
+Based on the i18n extension from the [Twig-extensions](https://github.com/twigphp/Twig-extensions) project, which is now discontinued.
 
 ## Requirements
 
+| Dependency                                        | Version                    |
+|---------------------------------------------------|----------------------------|
+| PHP                                               | 8.1, 8.2, 8.3, 8.4         |
+| `ext-gettext`, `ext-intl`                         | any                        |
+| Twig                                              | ^3.11                      |
+| [kokspflanze/zfc-twig](https://github.com/kokspflanze/ZfcTwig) | ^4.0.1        |
+| laminas/laminas-mvc                               | ^3.6                       |
+| laminas/laminas-mvc-i18n                          | 1.7 – 1.9                  |
 
-|Item               |  Version     |
-|-------------------|--------------|
-|PHP                | 7+           |
-|Zend Framework     | 3.*          |
-|Gettext PHP Module | *            | 
-
+The module calls PHP's native gettext functions, so each locale you serve must also be installed on the
+server (for example, `locale -a` should list `fr_CA.utf8`).
 
 ## Installation
 
-```js
-composer require "saeven/zf3-twig-trans"
+```bash
+composer require saeven/zf3-twig-trans
 ```
+
+Enable the modules in `config/application.config.php` (or `modules.config.php`), with ZfcTwig loaded before this module:
+
+```php
+'modules' => [
+    // ...
+    'Laminas\I18n',
+    'Laminas\Mvc\I18n',
+    'ZfcTwig',
+    'CirclicalTwigTrans',
+],
+```
+
+> **Note:** This module aliases the `translator` service to `MvcTranslator`. If your application already defines a `translator` alias, remove it.
 
 ## Configuration
 
+### 1. Organize your language files for gettext
 
-#### Loading the module: application.config.php
-
-In your module's application.config.php, make sure you've got these modules loaded:
-
-    'ZfcTwig',
-    'CirclicalTwigTrans'
-
-By loading CirclicalTwigTrans, you will be setting an alias from 'translator' to 'MvcTranslator'.  If you have an existing translator alias in your system, please remove it.
-
-#### Managing Locale: Your Application's Module.php
-
-It's assumed that you are managing locale in your app's bootstrap.  For example, in your Application module's onBootstrap:
-
-```php
-public function onBootstrap(MvcEvent $e)
-{
-
-    $translator = $e->getApplication()->getServiceManager()->get('translator');
-    $translator
-        ->setLocale( 'fr_CA' )
-        ->setFallbackLocale( 'en_US' );
-}
-```
-
-#### Proper Language File Setup
-
-gettext imposes a certain file structure; language folders for a module would look like so:
+gettext requires a `<locale>/LC_MESSAGES/<domain>.mo` layout. The file name is the text domain:
 
 ```
-module/
-    Application/
-        language/
-            en_US/
-                LC_MESSAGES/
-                    default.mo
-                    default.po
-                    errors.mo
-                    errors.po
-            fr_CA/
-                LC_MESSAGES/
-                    default.mo
-                    default.po
-                    errors.mo
-                    errors.po
+module/Application/language/
+├── en_US/
+│   └── LC_MESSAGES/
+│       ├── application.po
+│       └── application.mo
+└── fr_CA/
+    └── LC_MESSAGES/
+        ├── application.po
+        └── application.mo
 ```
 
-The .mo files are truly the ones that matter.  The .po files, are the source files that are used to compile the .mo files with msgfmt.
+The `.mo` files are what gets loaded at runtime. The `.po` files are sources that you compile with `msgfmt` (or a tool like Poedit).
 
-The nomenclature, default.mo, indicates that that file contains text strings for the 'default' text domain.  In other words, the name of the files is vital to proper functionality.  
+### 2. Register each text domain with the translator
 
-You need to tweak your translator configuration to support this file structure, it's very simple.  Per module:
+Add one `translation_file_patterns` entry per text domain in each module's config. `%s` in the pattern is replaced by the locale.
 
 ```php
 'translator' => [
-    
     'translation_file_patterns' => [
         [
-            'locale'        => 'en_US',
-            'type'          => 'gettext',
-            'base_dir'      => __DIR__ . '/../language',
-            'pattern'       => '%s/LC_MESSAGES/default.mo',
-            'text_domain'   => 'default',
-        ],
-        [
-            'locale'        => 'en_US',
-            'type'          => 'gettext',
-            'base_dir'      => __DIR__ . '/../language',
-            'pattern'       => '%s/LC_MESSAGES/errors.mo',
-            'text_domain'   => 'errors',
+            'type'        => 'gettext',
+            'base_dir'    => __DIR__ . '/../language',
+            'pattern'     => '%s/LC_MESSAGES/application.mo',
+            'text_domain' => 'application',
         ],
     ],
 ],
 ```
 
-Very important: there's a critical difference between Zend's translator implementations, and gettext's implementation.  The Zend translator
-will allow you to use multiple .mo files for a same domain, but gettext does not support this behavior.  To ensure that both the Twig translations, and
-your in-app translations (e.g., `$translator->translate('foo')`) work properly, your domain names must be unique.  A good practice is to name your domain, 
-after your module.
+The module reads this config at startup and calls `bindtextdomain()` for each entry. Two rules apply:
 
-## Usage
+- **Every entry must set `text_domain`.** A missing one throws a `RuntimeException`.
+- **Each text domain can appear only once.** The Laminas translator lets several `.mo` files share a domain, but
+  gettext does not, so a duplicate also throws a `RuntimeException`. Naming each domain after its module avoids
+  collisions.
 
-Included tests support all flavors of trans, adding direct support for domain overrides from within the template.  These syntax structures all work:
+### 3. Set the locale
 
+Set the locale on the translator during bootstrap, for example in your `Application\Module`:
 
-#### Translate 'Sorry' from text-domain 'errors'
-```twig
-{% trans from "errors" %}Sorry{% endtrans %}
+```php
+use Laminas\Mvc\MvcEvent;
+
+public function onBootstrap(MvcEvent $e): void
+{
+    $translator = $e->getApplication()->getServiceManager()->get('translator');
+    $translator
+        ->setLocale('fr_CA')
+        ->setFallbackLocale('en_US');
+
+    // Optional: the domain used by {% trans %} when no domain is specified
+    textdomain('application');
+}
 ```
 
-#### Translate 'Home' from the 'default' domain
+When Twig loads the extension, it sets `LANG` and `LC_MESSAGES` from the translator's locale.
+
+## Usage in templates
+
+### Basic translation
+
 ```twig
 {% trans %}Home{% endtrans %}
 ```
 
+Inline form, for short strings:
 
-#### Translate "A 404 error occurred" from the 'default' domain
 ```twig
 {% trans "A 404 error occurred" %}
 ```
 
-#### Translate with pluralization from the 'default' domain
+### Variables
+
+Variables in the body become `%name%` placeholders in the message ID:
+
 ```twig
-{% set birds = 422 %}
+{% trans %}The apple has a {{ color }} color.{% endtrans %}
+```
+
+The matching `.po` entry:
+
+```po
+msgid "The apple has a %color% color."
+msgstr "La pomme est de couleur %color%."
+```
+
+Only plain variable references are allowed (`{{ color }}`, not `{{ color|upper }}` or `{{ fruit.color }}`).
+Assign anything more complex to a variable with `{% set %}` before the `trans` tag.
+
+### Plurals
+
+Put the singular form first, then `{% plural <count> %}` and the plural form. Inside the block, `{{ count }}` holds the count:
+
+```twig
 {% trans %}
-    There is one bird
+    There is one bird.
 {% plural birds %}
-    There are {{ birds }} birds
+    There are {{ count }} birds.
 {% endtrans %}
 ```
 
+### Text domains
 
-#### Translate with pluralization from the 'errors' domain
+Choose a domain for a single tag with `from`:
+
 ```twig
-{% set birds = 422 %}
+{% trans from "errors" %}Sorry{% endtrans %}
+
 {% trans from "errors" %}
-    There is one bird
-{% plural birds %}
-    There are {{ birds }} birds
+    There is one error.
+{% plural errorCount %}
+    There are {{ count }} errors.
 {% endtrans %}
 ```
 
-#### Translate with notes
+Or set a default domain for every `trans` tag in a template:
+
+```twig
+{% trans_default_domain "errors" %}
+
+{% trans %}Sorry{% endtrans %}
+```
+
+Domain resolution order:
+
+1. The tag's `from "domain"`
+2. The template's `{% trans_default_domain %}`
+3. PHP's current gettext domain, set with `textdomain()` (gettext's default is `messages`)
+
+Inside a `from` block, tags such as `{% set %}` or `{% apply %}` are not allowed in the body. Filters on variables are
+accepted, but they are not applied: the raw variable value is substituted.
+
+### Notes for translators
+
+Add context for translators with `{% notes %}`. Notes have no effect on the rendered output.
+
 ```twig
 {% trans %}
     Hello User!
 {% notes %}
-    This is used in the greeting area.
+    Shown in the greeting area of the dashboard.
 {% endtrans %}
 ```
 
-#### Controllers
-Usage in controllers doesn't change.
+## Usage in PHP
+
+Controllers and services keep using the Laminas translator, with the same catalogs:
 
 ```php
-/** @var Laminas\I18n\Translator\Translator $tr */
-$tr = $sm->get('translator');
+/** @var \Laminas\Mvc\I18n\Translator $translator */
+$translator = $container->get('translator');
 
-$tr->translate( 'Home' );
-$tr->translate( 'Sorry', 'errors' );
+$translator->translate('Home', 'application');
+$translator->translate('Sorry', 'errors');
 
-
-$num = 422;
-sprintf( $tr->translatePlural( "There is one bird", "There are %d birds", 422 ), $num );
-sprintf( $tr->translatePlural( "There is one bird", "There are %d birds", 422, 'errors' ), $num );
+$count = 422;
+sprintf($translator->translatePlural('There is one bird', 'There are %d birds', $count, 'application'), $count);
 ```
 
+## Troubleshooting
 
-You can test it with the ZF3 Skeleton, by translating "Home" to "fr_CA" which becomes "Acceuil" (good test).
+- **Strings render untranslated.** Check that the locale is installed on the system (`locale -a`) and that the `.mo`
+  files were recompiled after you edited the `.po`. gettext caches catalogs per process, so restart PHP-FPM after
+  updating `.mo` files.
+- **Plain `{% trans %}` tags are untranslated but `from` tags work.** With no domain specified, gettext uses its current
+  domain. Call `textdomain()` during bootstrap or add `{% trans_default_domain %}` to the template.
+- **`RuntimeException` about a domain configured more than once.** Give each `translation_file_patterns` entry a unique `text_domain`.
 
-## Enjoy!
+## Development
 
-Let me know if you find any issues.  I use this module as well in production, so definitely want to hunt bugs down!
+```bash
+composer install
+vendor/bin/phpunit
+composer cs        # coding standard (phpcs)
+```
+
+CI runs the test suite on PHP 8.1 through 8.4.
+
+## License
+
+MIT. Issues and pull requests are welcome on [GitHub](https://github.com/Saeven/zf3-twig-trans/issues).

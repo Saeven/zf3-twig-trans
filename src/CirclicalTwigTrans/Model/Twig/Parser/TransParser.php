@@ -67,6 +67,10 @@ class TransParser extends AbstractTokenParser
             $this->checkTransString($body, $lineNumber);
         } else {
             $stream->expect(Token::BLOCK_END_TYPE);
+            $this->checkDomainTransString($body, $lineNumber);
+            if ($plural !== null) {
+                $this->checkDomainTransString($plural, $lineNumber);
+            }
         }
 
         return new TransNode($body, $textDomain, $plural, $count, $notes, $lineNumber, $this->getTag());
@@ -92,12 +96,32 @@ class TransParser extends AbstractTokenParser
 
     protected function checkTransString(Node $body, int $lineno)
     {
-        foreach ($body as $i => $node) {
+        // Twig hands back a lone child unwrapped; check the node itself rather than its children
+        $nodes = $body instanceof TextNode || $body instanceof PrintNode ? [$body] : $body;
+
+        foreach ($nodes as $node) {
             if ($node instanceof TextNode || ($node instanceof PrintNode && $node->getNode('expr') instanceof NameExpression)) {
                 continue;
             }
 
             throw new SyntaxError(sprintf('The text to be translated with "trans" can only contain references to simple variables'), $lineno);
+        }
+    }
+
+    /**
+     * Domain translations may filter their variables, but cannot contain tags such as {% apply %} or {% set %}:
+     * the message id is built from text and variable names alone.
+     */
+    protected function checkDomainTransString(Node $body, int $lineno): void
+    {
+        $nodes = $body instanceof TextNode || $body instanceof PrintNode ? [$body] : $body;
+
+        foreach ($nodes as $node) {
+            if ($node instanceof TextNode || $node instanceof PrintNode) {
+                continue;
+            }
+
+            throw new SyntaxError('The text to be translated with "trans" can only contain text and variables; tags such as {% apply %} or {% set %} are not supported', $lineno);
         }
     }
 }

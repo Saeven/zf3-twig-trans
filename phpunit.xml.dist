@@ -18,9 +18,6 @@
         </include>
         <exclude>
             <directory suffix=".php">./src/CirclicalTwigTrans/Test</directory>
-            <directory suffix=".php">./src/CirclicalTwigTrans/Exception</directory>
-            <file>./src/CirclicalTwigTrans/Factory/TransFactory.php</file>
-            <file>./src/CirclicalTwigTrans/Factory/TransDefaultDomainFactory.php</file>
         </exclude>
         <report>
             <clover outputFile="tests/_reports/logs/clover.xml"/>

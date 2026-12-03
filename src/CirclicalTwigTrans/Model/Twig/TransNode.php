@@ -15,7 +15,6 @@ use Twig\Node\Expression\NameExpression;
 use Twig\Node\Expression\TempNameExpression;
 use Twig\Node\Node;
 use Twig\Node\PrintNode;
-use Twig\Node\SetNode;
 
 use function array_merge;
 use function count;
@@ -197,14 +196,12 @@ class TransNode extends Node
         }
 
         $vars = [];
-        if (count($body)) {
+        // Twig hands back a lone {{ variable }} unwrapped; treat it as a one-node body rather than walking its children
+        $nodes = $body instanceof PrintNode ? [$body] : $body;
+        if (count($nodes)) {
             $msg = '';
 
-            foreach ($body as $node) {
-                if ($node::class === Node::class && $node->getNode('0') instanceof SetNode) {
-                    $node = $node->getNode('1');
-                }
-
+            foreach ($nodes as $node) {
                 if ($node instanceof PrintNode) {
                     $n = $node->getNode('expr');
                     while ($n instanceof FilterExpression) {
